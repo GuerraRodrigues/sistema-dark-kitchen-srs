@@ -1,0 +1,43 @@
+{
+  "dependencies": {
+    "@angular/animations": "17.3.12",
+    "@angular/cdk": "17.3.10",
+    "@angular/common": "17.3.12",
+    "@angular/compiler": "17.3.12",
+    "@angular/core": "17.3.12",
+    "@angular/forms": "17.3.12",
+    "@angular/platform-browser": "17.3.12",
+    "@angular/platform-browser-dynamic": "17.3.12",
+    "@angular/router": "17.3.12",
+    "bootstrap": "5.3.3",
+    "chart.js": "4.4.3",
+    "ng2-charts": "5.0.4",
+    "rxjs": "7.8.1",
+    "tslib": "2.6.3",
+    "zone.js": "0.14.4"
+  },
+  "description": "Frontend Angular da dark kitchen (versao SRS) - cardapio, pedidos e painel administrativo",
+  "devDependencies": {
+    "@angular-devkit/build-angular": "17.3.11",
+    "@angular/cli": "17.3.11",
+    "@angular/compiler-cli": "17.3.12",
+    "@types/jest": "29.5.12",
+    "jest": "29.7.0",
+    "jest-environment-jsdom": "29.7.0",
+    "jest-preset-angular": "14.1.1",
+    "typescript": "5.4.5"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "dark-kitchen-frontend",
+  "private": true,
+  "scripts": {
+    "build": "ng build --configuration production",
+    "build:dev": "ng build --configuration development",
+    "start": "ng serve --host 0.0.0.0 --port 4200",
+    "test": "jest --runInBand",
+    "watch": "ng build --watch --configuration development"
+  },
+  "version": "1.0.0"
+}

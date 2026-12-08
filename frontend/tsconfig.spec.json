@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"commonjs","outDir":"./out-tsc/spec","types":["jest","node"]},"extends":"./tsconfig.json","include":["src/**/*.spec.ts","src/**/*.d.ts","setup-jest.ts"]}

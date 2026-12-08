@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:comanda_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+app:
+  jwt:
+    secret: segredo-de-teste-com-mais-de-32-caracteres-ok
+    expiration-ms: 28800000
+  cors:
+    frontend-url: ""
