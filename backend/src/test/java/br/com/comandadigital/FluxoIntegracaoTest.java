@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -267,6 +268,48 @@ class FluxoIntegracaoTest {
                 .andExpect(jsonPath("$.precoVenda").value(25.90))
                 .andExpect(jsonPath("$.tempoPreparoMin").value(20))
                 .andExpect(jsonPath("$.status").value("INATIVO"));
+    }
+
+    @Test
+    void uploadFotoPratoValidaTipoPermissaoEServePublico() throws Exception {
+        long pratoId = hamburguer.getId();
+        // PNG minimo (assinatura + IHDR vazio): o servico confere os magic bytes.
+        byte[] png = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+        MockMultipartFile arquivo = new MockMultipartFile("arquivo", "foto.png", "image/png", png);
+
+        // Sem login e como cliente/cozinheiro: negado.
+        mockMvc.perform(multipart("/api/admin/pratos/" + pratoId + "/foto").file(arquivo))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(multipart("/api/admin/pratos/" + pratoId + "/foto").file(arquivo)
+                        .header("Authorization", bearer("cliente@email.com")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(multipart("/api/admin/pratos/" + pratoId + "/foto").file(arquivo)
+                        .header("Authorization", bearer("cozinheiro@email.com")))
+                .andExpect(status().isForbidden());
+
+        // Tipo invalido (texto disfarcado de png): 400 em pt-BR.
+        MockMultipartFile texto = new MockMultipartFile("arquivo", "foto.png", "image/png",
+                "nao sou imagem".getBytes());
+        mockMvc.perform(multipart("/api/admin/pratos/" + pratoId + "/foto").file(texto)
+                        .header("Authorization", bearer("admin@email.com")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem", containsString("JPEG, PNG ou WebP")));
+
+        // Upload valido como gerente: fotoUrl passa a apontar para o endpoint.
+        mockMvc.perform(multipart("/api/admin/pratos/" + pratoId + "/foto").file(arquivo)
+                        .header("Authorization", bearer("gerente@email.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fotoUrl", startsWith("/api/cardapio/" + pratoId + "/foto")));
+
+        // GET publico serve os bytes com content-type de imagem.
+        mockMvc.perform(get("/api/cardapio/" + pratoId + "/foto"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(png));
+
+        // Prato sem foto: 404.
+        mockMvc.perform(get("/api/cardapio/999999/foto"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

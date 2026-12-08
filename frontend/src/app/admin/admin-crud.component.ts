@@ -14,7 +14,7 @@ interface Campo {
   opcoesDe?: 'categorias' | 'fornecedores' | 'ingredientes';
   obrigatorio?: boolean; passo?: string; aliases?: string[]; dica?: string; valorPadrao?: any;
 }
-interface Coluna { rotulo: string; valor: (row: any) => string; moeda?: boolean; badge?: boolean; }
+interface Coluna { rotulo: string; valor: (row: any) => string; moeda?: boolean; badge?: boolean; foto?: boolean; }
 interface Config {
   recurso: string; titulo: string; singular: string;
   colunas: Coluna[]; campos: Campo[];
@@ -53,6 +53,7 @@ const CONFIGS: Record<string, Config> = {
   pratos: {
     recurso: 'pratos', titulo: 'Pratos', singular: 'prato',
     colunas: [
+      { rotulo: 'Foto', valor: r => M.dishPhoto(r), foto: true },
       { rotulo: 'Nome', valor: r => M.dishName(r) },
       { rotulo: 'Categoria', valor: r => M.dishCategoryName(r) || '-' },
       { rotulo: 'Preco', valor: r => String(M.dishPrice(r)), moeda: true },
@@ -64,7 +65,7 @@ const CONFIGS: Record<string, Config> = {
       { nome: 'descricao', rotulo: 'Descricao', tipo: 'textarea' },
       { nome: 'precoVenda', rotulo: 'Preco de venda (R$)', tipo: 'number', passo: '0.01', obrigatorio: true,
         aliases: ['precoVenda', 'preco', 'valor'] },
-      { nome: 'fotoUrl', rotulo: 'URL da foto', aliases: ['fotoUrl', 'imagemUrl', 'foto', 'imagem'] },
+      { nome: 'fotoUrl', rotulo: 'URL da foto (ou envie o arquivo abaixo)', dica: 'Deixe em branco se for enviar a foto pelo seletor de arquivo.', aliases: ['fotoUrl', 'imagemUrl', 'foto', 'imagem'] },
       { nome: 'categoriaId', rotulo: 'Categoria', tipo: 'select', opcoesDe: 'categorias',
         obrigatorio: true, aliases: ['categoriaId', 'categoria.id'] },
       { nome: 'tempoPreparoMin', rotulo: 'Tempo de preparo (min)', tipo: 'number',
@@ -177,8 +178,11 @@ export { CONFIGS };
           <tr *ngFor="let row of filtrados">
             <td *ngFor="let c of config.colunas">
               <app-status-badge *ngIf="c.badge" [status]="c.valor(row)"></app-status-badge>
-              <span *ngIf="!c.badge && c.moeda">{{ +c.valor(row) | currency:'BRL' }}</span>
-              <span *ngIf="!c.badge && !c.moeda">{{ c.valor(row) }}</span>
+              <img *ngIf="c.foto && c.valor(row)" [src]="c.valor(row)" alt=""
+                   style="width:56px;height:42px;object-fit:cover;border-radius:6px">
+              <span *ngIf="c.foto && !c.valor(row)" class="text-muted">-</span>
+              <span *ngIf="!c.badge && !c.foto && c.moeda">{{ +c.valor(row) | currency:'BRL' }}</span>
+              <span *ngIf="!c.badge && !c.foto && !c.moeda">{{ c.valor(row) }}</span>
             </td>
             <td class="text-end text-nowrap">
               <a *ngIf="config.acaoExtra" class="btn btn-sm btn-outline-primary me-1"
@@ -233,6 +237,14 @@ export { CONFIGS };
                 <div class="invalid-feedback d-block" *ngIf="invalido(campo.nome)">Campo obrigatorio/invalido.</div>
               </ng-container>
             </div>
+            <div class="mb-3" *ngIf="config.recurso === 'pratos'">
+              <label class="form-label" for="f-foto-arquivo">Enviar foto do prato</label>
+              <input class="form-control" type="file" id="f-foto-arquivo"
+                     accept="image/jpeg,image/png,image/webp" (change)="selecionarFoto($event)">
+              <div class="form-text">JPEG, PNG ou WebP, até 5 MB. A foto é enviada ao salvar.</div>
+              <img *ngIf="fotoPreview" [src]="fotoPreview" alt="Pré-visualização da foto do prato"
+                   class="mt-2" style="max-width:220px;max-height:160px;object-fit:cover;border-radius:8px">
+            </div>
             <div class="alert alert-danger" *ngIf="erroForm">{{ erroForm }}</div>
           </div>
           <div class="card-footer d-flex justify-content-end gap-2">
@@ -248,6 +260,7 @@ export class AdminCrudComponent implements OnInit {
   rows: any[] = []; page = 0; totalPages = 1; totalElements = 0;
   busca = ''; erro = ''; erroForm = '';
   formAberto = false; editando: any = null; salvando = false;
+  fotoArquivo: File | null = null; fotoPreview = '';
   form!: FormGroup;
   private opcoesCache: Record<string, { valor: any; rotulo: string }[]> = {};
 
@@ -298,19 +311,35 @@ export class AdminCrudComponent implements OnInit {
     });
   }
 
+  selecionarFoto(event: Event): void {
+    const arquivo = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.fotoArquivo = arquivo;
+    if (arquivo) {
+      const leitor = new FileReader();
+      leitor.onload = () => this.fotoPreview = String(leitor.result ?? '');
+      leitor.readAsDataURL(arquivo);
+    }
+  }
+
   novo(): void {
     this.editando = null; this.erroForm = '';
+    this.fotoArquivo = null; this.fotoPreview = '';
     this.form.reset(Object.fromEntries(
       this.config.campos.map(c => [c.nome, c.valorPadrao ?? (c.tipo === 'checkbox' ? true : null)])));
     this.formAberto = true;
   }
   editar(row: any): void {
     this.editando = row; this.erroForm = '';
+    this.fotoArquivo = null;
+    this.fotoPreview = this.config.recurso === 'pratos' ? M.dishPhoto(row) : '';
     const valores: Record<string, any> = {};
     for (const campo of this.config.campos) {
       if (campo.tipo === 'password') { valores[campo.nome] = ''; continue; }
       if (campo.tipo === 'checkbox') { valores[campo.nome] = M.dishActive(row); continue; }
       valores[campo.nome] = M.pick(row, ...(campo.aliases ?? [campo.nome])) ?? null;
+      if (campo.nome === 'fotoUrl' && String(valores[campo.nome] ?? '').startsWith('/api/cardapio/')) {
+        valores[campo.nome] = null;
+      }
     }
     this.form.reset(valores);
     this.formAberto = true;
@@ -326,7 +355,24 @@ export class AdminCrudComponent implements OnInit {
       ? this.api.adminUpdate(this.config.recurso, M.pick(this.editando, 'id'), body)
       : this.api.adminCreate(this.config.recurso, body);
     req$.subscribe({
-      next: () => {
+      next: (salvo: any) => {
+        const pratoId = M.pick(salvo, 'id') ?? M.pick(this.editando, 'id');
+        if (this.config.recurso === 'pratos' && this.fotoArquivo && pratoId) {
+          this.api.uploadFotoPrato(pratoId, this.fotoArquivo).subscribe({
+            next: () => {
+              this.salvando = false; this.formAberto = false;
+              this.ui.success('Prato salvo com a foto.');
+              this.carregar();
+            },
+            error: e => {
+              this.salvando = false;
+              this.erroForm = 'Prato salvo, mas a foto não foi enviada: '
+                + M.errorMessage(e, 'tente novamente.');
+              this.carregar();
+            }
+          });
+          return;
+        }
         this.salvando = false; this.formAberto = false;
         this.ui.success(`${this.config.singular} salvo com sucesso.`);
         this.carregar();

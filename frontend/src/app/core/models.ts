@@ -4,6 +4,8 @@
  * (ex.: preco/precoVenda/valor, fotoUrl/imagemUrl). Por isso as telas leem
  * os campos atraves destes helpers em vez de assumir um unico nome.
  */
+import { environment } from '../../environments/environment';
+
 export type Perfil = 'ADMIN' | 'GERENTE' | 'COZINHEIRO' | 'CLIENTE' | string;
 
 export interface Usuario { id?: number; nome?: string; email?: string; perfil?: Perfil; [k: string]: any; }
@@ -77,7 +79,15 @@ export const dishId = (p: any) => num(pick(p, 'id', 'pratoId'));
 export const dishName = (p: any) => str(pick(p, 'nome', 'titulo', 'descricaoCurta'), 'Prato');
 export const dishDesc = (p: any) => str(pick(p, 'descricao', 'detalhes'));
 export const dishPrice = (p: any) => num(pick(p, 'preco', 'precoVenda', 'valor', 'precoUnitario'));
-export const dishPhoto = (p: any) => str(pick(p, 'fotoUrl', 'imagemUrl', 'foto', 'imagem', 'urlFoto'));
+/** Foto enviada pelo painel vem como caminho relativo (/api/...): resolve
+ *  contra a base da API (outro dominio no Render; vazio = proxy do nginx). */
+export function resolverFotoUrl(url: string, apiUrl: string = environment.apiUrl): string {
+  if (!url) return '';
+  if (url.startsWith('/api/')) return apiUrl.replace(/\/$/, '') + url;
+  return url;
+}
+export const dishPhoto = (p: any) =>
+  resolverFotoUrl(str(pick(p, 'fotoUrl', 'imagemUrl', 'foto', 'imagem', 'urlFoto')));
 export const dishCategoryId = (p: any) => pick(p, 'categoriaId', 'categoria.id');
 export const dishCategoryName = (p: any) => str(pick(p, 'categoriaNome', 'categoria.nome', 'categoria'));
 export const dishTime = (p: any) => pick(p, 'tempoPreparoMinutos', 'tempoPreparo', 'tempoMedioPreparo');

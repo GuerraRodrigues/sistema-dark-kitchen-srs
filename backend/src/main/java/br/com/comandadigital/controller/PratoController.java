@@ -13,7 +13,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/admin/pratos")
@@ -43,6 +45,12 @@ public class PratoController {
     @PutMapping("/{id}")
     public PratoResponse atualizar(@PathVariable Long id, @Valid @RequestBody PratoRequest request) {
         return pratoService.atualizar(id, request);
+    }
+
+    /** Upload de foto do prato (JPEG/PNG/WebP, até 5 MB); guardada no banco. */
+    @PostMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PratoResponse enviarFoto(@PathVariable Long id, @RequestParam("arquivo") MultipartFile arquivo) {
+        return pratoService.salvarFoto(id, arquivo);
     }
 
     @DeleteMapping("/{id}")

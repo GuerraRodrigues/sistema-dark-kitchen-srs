@@ -97,6 +97,12 @@ export class ApiService {
     return this.put(`/api/admin/pratos/${id}/ficha`, body);
   }
 
+  uploadFotoPrato(id: number | string, arquivo: File): Observable<any> {
+    const form = new FormData();
+    form.append('arquivo', arquivo);
+    return this.http.post(this.url(`/api/admin/pratos/${id}/foto`), form);
+  }
+
   /* Admin: estoque */
   estoqueSaldo(params?: Params): Observable<any[]> { return this.getList('/api/admin/estoque/saldo', params); }
   estoqueAlertas(): Observable<any[]> { return this.getList('/api/admin/estoque/alertas'); }

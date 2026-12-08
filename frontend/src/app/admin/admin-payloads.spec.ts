@@ -50,3 +50,20 @@ describe('transicoes de status oferecidas na UI de pedidos', () => {
     expect(transicoesPermitidas('CLIENTE', 'RECEBIDO')).toEqual([]);
   });
 });
+
+import { resolverFotoUrl } from '../core/models';
+
+describe('URL da foto do prato', () => {
+  it('resolve caminho da foto enviada contra a base da API', () => {
+    expect(resolverFotoUrl('/api/cardapio/7/foto?v=1', 'https://api.exemplo.com'))
+      .toBe('https://api.exemplo.com/api/cardapio/7/foto?v=1');
+    expect(resolverFotoUrl('/api/cardapio/7/foto?v=1', ''))
+      .toBe('/api/cardapio/7/foto?v=1');
+  });
+
+  it('mantem URL externa e vazio como estao', () => {
+    expect(resolverFotoUrl('https://cdn.exemplo.com/foto.jpg', 'https://api.exemplo.com'))
+      .toBe('https://cdn.exemplo.com/foto.jpg');
+    expect(resolverFotoUrl('', 'https://api.exemplo.com')).toBe('');
+  });
+});

@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -57,6 +58,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErroResponse> naoEncontrado(NoResourceFoundException ex) {
         return responder(HttpStatus.NOT_FOUND, "Recurso não encontrado", List.of());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErroResponse> uploadMuitoGrande(MaxUploadSizeExceededException ex) {
+        return responder(HttpStatus.PAYLOAD_TOO_LARGE, "Foto muito grande: o limite é 5 MB", List.of());
     }
 
     @ExceptionHandler(Exception.class)

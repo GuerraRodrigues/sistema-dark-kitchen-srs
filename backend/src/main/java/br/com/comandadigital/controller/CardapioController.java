@@ -8,7 +8,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.Duration;
 
 /** Cardápio público, sem login (RF-001/RF-002). Só pratos ATIVOS (RN09). */
 @RestController
@@ -38,5 +43,15 @@ public class CardapioController {
     @GetMapping("/{id}")
     public PratoResponse detalhe(@PathVariable Long id) {
         return pratoService.detalheCardapio(id);
+    }
+
+    /** Foto enviada pelo painel (bytes no banco). URL versionada (?v=), cache longo. */
+    @GetMapping("/{id}/foto")
+    public ResponseEntity<byte[]> foto(@PathVariable Long id) {
+        var foto = pratoService.buscarFoto(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(foto.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePublic())
+                .body(foto.dados());
     }
 }
