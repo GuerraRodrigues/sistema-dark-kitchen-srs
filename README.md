@@ -44,14 +44,12 @@ O `render.yaml` na raiz define frontend estático, backend Docker e
 PostgreSQL gerenciado. Passo a passo em
 [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md).
 
-URLs previstas após a publicação:
+URLs públicas:
 
 - Frontend: https://sistema-dark-kitchen-srs.onrender.com
 - Backend: https://sistema-dark-kitchen-api.onrender.com
 - Swagger: https://sistema-dark-kitchen-api.onrender.com/swagger-ui.html
 
-Atualize estas URLs com os endereços reais gerados pelo Render após o
-primeiro deploy.
 
 ## Documentação
 

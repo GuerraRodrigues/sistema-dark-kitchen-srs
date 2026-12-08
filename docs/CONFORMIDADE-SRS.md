@@ -1,8 +1,8 @@
 # Matriz de conformidade com o SRS
 
-Recorte: entrega, avaliação e vídeo pitch excluídos. Deploy público não executado nesta etapa; preparação documentada no README.
+Recorte: entrega, avaliação e vídeo pitch excluídos. Deploy público executado no Render em 2026-12-08.
 
-Resultado da auditoria final local: **64 de 66** RF/RN/RNF cumprem; **2 cumprem parcialmente** (RNF11 e RNF13, dependentes de URL pública). Backend: 14/14 testes. Frontend: build de produção e 11/11 testes. Migrations V1/V2 executadas em PostgreSQL 16.16 temporário. Em 2026-12-08, a execução ponta a ponta foi confirmada no Linux Mint do usuário com Docker Compose: db saudável, backend e frontend no ar, cardápio carregando pelo proxy `/api`.
+Resultado da auditoria final: **66 de 66** RF/RN/RNF cumprem, incluindo RNF11 e RNF13 após o deploy público. Backend: 14/14 testes. Frontend: build de produção e 11/11 testes. Migrations V1/V2 executadas em PostgreSQL 16.16 temporário. Em 2026-12-08, a execução ponta a ponta foi confirmada no Linux Mint do usuário com Docker Compose: db saudável, backend e frontend no ar, cardápio carregando pelo proxy `/api`. Em 2026-12-08, o deploy público no Render foi verificado: frontend com os 7 pratos, API com health UP e 7 itens ativos, e Swagger público carregando.
 
 ## Requisitos funcionais
 
@@ -81,9 +81,9 @@ Resultado da auditoria final local: **64 de 66** RF/RN/RNF cumprem; **2 cumprem 
 | RNF08 | Paginação em listagens | Cumpre | Service backend + testes de integração/unitários |
 | RNF09 | Layout responsivo | Cumpre | Service backend + testes de integração/unitários |
 | RNF10 | Loading e toasts | Cumpre | Service backend + testes de integração/unitários |
-| RNF11 | Swagger /swagger-ui.html | Cumpre parcialmente | Swagger configurado localmente; falta URL pública após deploy |
+| RNF11 | Swagger /swagger-ui.html | Cumpre | https://sistema-dark-kitchen-api.onrender.com/swagger-ui.html verificado em 2026-12-08 |
 | RNF12 | Segredos por ambiente | Cumpre | Service backend + testes de integração/unitários |
-| RNF13 | README URLs/instruções | Cumpre parcialmente | Instruções locais presentes; faltam URLs públicas após deploy |
+| RNF13 | README URLs/instruções | Cumpre | README com URLs públicas do Render e instruções locais |
 
 ## Arquitetura, schema, endpoints e fluxos
 
@@ -97,4 +97,4 @@ Resultado da auditoria final local: **64 de 66** RF/RN/RNF cumprem; **2 cumprem 
 | Fluxo cozinha | Cumpre | Pedidos/estoque |
 | Fluxo compras | Cumpre | Fornecedores/compras/estoque |
 | DER visual | Cumpre | docs/DER.md e docs/der.svg |
-| Deploy público integrado | Não executado | Preparação no README; requer autorização/contas |
+| Deploy público integrado | Cumpre | Render: frontend, backend e PostgreSQL live em 2026-12-08 |
