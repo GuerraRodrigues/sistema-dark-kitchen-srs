@@ -12,7 +12,7 @@ interface Campo {
   tipo?: 'text' | 'number' | 'textarea' | 'select' | 'checkbox' | 'email' | 'password' | 'date';
   opcoes?: { valor: any; rotulo: string }[];
   opcoesDe?: 'categorias' | 'fornecedores' | 'ingredientes';
-  obrigatorio?: boolean; passo?: string; aliases?: string[]; dica?: string;
+  obrigatorio?: boolean; passo?: string; aliases?: string[]; dica?: string; valorPadrao?: any;
 }
 interface Coluna { rotulo: string; valor: (row: any) => string; moeda?: boolean; badge?: boolean; }
 interface Config {
@@ -26,6 +26,9 @@ const ativoCol: Coluna = {
   valor: r => M.dishActive(r) ? 'ATIVO' : 'INATIVO'
 };
 const ativoCampo: Campo = { nome: 'ativo', rotulo: 'Ativo', tipo: 'checkbox' };
+// Prato novo nasce INATIVO: o backend so aceita ATIVO com ficha tecnica (RN01).
+const ativoCampoPrato: Campo = { ...ativoCampo, valorPadrao: false,
+  dica: 'Novo prato nasce inativo: salve, monte a ficha tecnica e depois ative.' };
 
 /**
  * CRUD paginado generico (categorias, pratos, ingredientes, fornecedores,
@@ -59,14 +62,14 @@ const CONFIGS: Record<string, Config> = {
     campos: [
       { nome: 'nome', rotulo: 'Nome', obrigatorio: true },
       { nome: 'descricao', rotulo: 'Descricao', tipo: 'textarea' },
-      { nome: 'preco', rotulo: 'Preco de venda (R$)', tipo: 'number', passo: '0.01', obrigatorio: true,
-        aliases: ['preco', 'precoVenda', 'valor'] },
+      { nome: 'precoVenda', rotulo: 'Preco de venda (R$)', tipo: 'number', passo: '0.01', obrigatorio: true,
+        aliases: ['precoVenda', 'preco', 'valor'] },
       { nome: 'fotoUrl', rotulo: 'URL da foto', aliases: ['fotoUrl', 'imagemUrl', 'foto', 'imagem'] },
       { nome: 'categoriaId', rotulo: 'Categoria', tipo: 'select', opcoesDe: 'categorias',
         obrigatorio: true, aliases: ['categoriaId', 'categoria.id'] },
-      { nome: 'tempoPreparoMinutos', rotulo: 'Tempo de preparo (min)', tipo: 'number',
-        aliases: ['tempoPreparoMinutos', 'tempoPreparo'] },
-      ativoCampo
+      { nome: 'tempoPreparoMin', rotulo: 'Tempo de preparo (min)', tipo: 'number',
+        aliases: ['tempoPreparoMin', 'tempoPreparoMinutos', 'tempoPreparo'] },
+      ativoCampoPrato
     ],
     acaoExtra: { rotulo: 'Ficha tecnica', rota: r => ['/admin/pratos', M.pick(r, 'id'), 'ficha'] }
   },
@@ -74,20 +77,20 @@ const CONFIGS: Record<string, Config> = {
     recurso: 'ingredientes', titulo: 'Ingredientes', singular: 'ingrediente',
     colunas: [
       { rotulo: 'Nome', valor: r => M.str(M.pick(r, 'nome')) },
-      { rotulo: 'Unidade', valor: r => M.str(M.pick(r, 'unidade', 'unidadeMedida')) },
+      { rotulo: 'Unidade', valor: r => M.str(M.pick(r, 'unidadePadrao', 'unidade', 'unidadeMedida')) },
       { rotulo: 'Custo unit.', valor: r => String(M.num(M.pick(r, 'custoUnitario', 'precoUnitario', 'custo'))), moeda: true },
       { rotulo: 'Estoque min.', valor: r => M.str(M.pick(r, 'estoqueMinimo', 'quantidadeMinima'), '-') },
       ativoCol
     ],
     campos: [
       { nome: 'nome', rotulo: 'Nome', obrigatorio: true },
-      { nome: 'unidade', rotulo: 'Unidade', tipo: 'select', obrigatorio: true,
+      { nome: 'unidadePadrao', rotulo: 'Unidade', tipo: 'select', obrigatorio: true,
         opcoes: ['KG', 'G', 'L', 'ML', 'UN'].map(u => ({ valor: u, rotulo: u })),
-        aliases: ['unidade', 'unidadeMedida'] },
+        aliases: ['unidadePadrao', 'unidade', 'unidadeMedida'] },
       { nome: 'custoUnitario', rotulo: 'Custo unitario (R$)', tipo: 'number', passo: '0.0001',
-        aliases: ['custoUnitario', 'precoUnitario', 'custo'] },
+        obrigatorio: true, aliases: ['custoUnitario', 'precoUnitario', 'custo'] },
       { nome: 'estoqueMinimo', rotulo: 'Estoque minimo', tipo: 'number', passo: '0.001',
-        aliases: ['estoqueMinimo', 'quantidadeMinima'] },
+        obrigatorio: true, aliases: ['estoqueMinimo', 'quantidadeMinima'] },
       ativoCampo
     ]
   },
@@ -101,12 +104,13 @@ const CONFIGS: Record<string, Config> = {
       ativoCol
     ],
     campos: [
-      { nome: 'nome', rotulo: 'Nome / razao social', obrigatorio: true,
-        aliases: ['nome', 'razaoSocial', 'nomeFantasia'] },
-      { nome: 'cnpj', rotulo: 'CNPJ', dica: '00.000.000/0000-00' },
+      { nome: 'razaoSocial', rotulo: 'Nome / razao social', obrigatorio: true,
+        aliases: ['razaoSocial', 'nome', 'nomeFantasia'] },
+      { nome: 'cnpj', rotulo: 'CNPJ', obrigatorio: true, dica: '00.000.000/0000-00' },
       { nome: 'email', rotulo: 'E-mail', tipo: 'email' },
       { nome: 'telefone', rotulo: 'Telefone' },
-      { nome: 'endereco', rotulo: 'Endereco', tipo: 'textarea' },
+      { nome: 'categoriasProdutos', rotulo: 'Categorias de produtos', tipo: 'textarea',
+        aliases: ['categoriasProdutos'] },
       ativoCampo
     ],
     acaoExtra: { rotulo: 'Catalogo/cotacao', rota: r => ['/admin/fornecedores', M.pick(r, 'id')] }
@@ -130,6 +134,23 @@ const CONFIGS: Record<string, Config> = {
     ]
   }
 };
+
+/** Payload exatamente com os nomes dos DTOs do backend (ativo -> status). */
+export function montarBody(campos: Campo[], valores: Record<string, any>): Record<string, any> {
+  const body: Record<string, any> = {};
+  for (const campo of campos) {
+    let v = valores[campo.nome];
+    if (v === null || v === undefined || v === '') continue;
+    if (campo.tipo === 'number' || campo.opcoesDe) v = Number(v);
+    body[campo.nome] = v;
+  }
+  if ('ativo' in body) {
+    body['status'] = body['ativo'] === false ? 'INATIVO' : 'ATIVO';
+    delete body['ativo'];
+  }
+  return body;
+}
+export { CONFIGS };
 
 @Component({
   selector: 'app-admin-crud',
@@ -191,6 +212,7 @@ const CONFIGS: Record<string, Config> = {
                 <input class="form-check-input" type="checkbox" [id]="'f-' + campo.nome"
                        [formControlName]="campo.nome">
                 <label class="form-check-label" [for]="'f-' + campo.nome">{{ campo.rotulo }}</label>
+                <div class="form-text" *ngIf="campo.dica">{{ campo.dica }}</div>
               </div>
               <ng-container *ngIf="campo.tipo !== 'checkbox'">
                 <label class="form-label" [for]="'f-' + campo.nome">
@@ -237,7 +259,7 @@ export class AdminCrudComponent implements OnInit {
     this.config = CONFIGS[entity];
     this.form = this.fb.group(Object.fromEntries(this.config.campos.map(c => [
       c.nome,
-      [c.tipo === 'checkbox' ? true : null,
+      [c.valorPadrao ?? (c.tipo === 'checkbox' ? true : null),
        c.obrigatorio ? [Validators.required] : []]
     ])));
     for (const campo of this.config.campos) {
@@ -279,7 +301,7 @@ export class AdminCrudComponent implements OnInit {
   novo(): void {
     this.editando = null; this.erroForm = '';
     this.form.reset(Object.fromEntries(
-      this.config.campos.map(c => [c.nome, c.tipo === 'checkbox' ? true : null])));
+      this.config.campos.map(c => [c.nome, c.valorPadrao ?? (c.tipo === 'checkbox' ? true : null)])));
     this.formAberto = true;
   }
   editar(row: any): void {
@@ -298,20 +320,7 @@ export class AdminCrudComponent implements OnInit {
       this.erroForm = 'Informe a senha do novo usuario.'; return;
     }
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-    const body: Record<string, any> = {};
-    for (const campo of this.config.campos) {
-      let v = this.form.value[campo.nome];
-      if (v === null || v === undefined || v === '') continue;
-      if (campo.tipo === 'number' || campo.opcoesDe) v = Number(v);
-      body[campo.nome] = v;
-    }
-    // Aliases provaveis do DTO (backend ignora campos desconhecidos).
-    if (this.config.recurso === 'ingredientes' && body['custoUnitario'] != null) {
-      body['precoUnitario'] = body['custoUnitario'];
-    }
-    if (this.config.recurso === 'pratos' && body['categoriaId'] != null) {
-      body['status'] = body['ativo'] === false ? 'INATIVO' : 'ATIVO';
-    }
+    const body = montarBody(this.config.campos, this.form.value);
     this.salvando = true; this.erroForm = '';
     const req$ = this.editando
       ? this.api.adminUpdate(this.config.recurso, M.pick(this.editando, 'id'), body)

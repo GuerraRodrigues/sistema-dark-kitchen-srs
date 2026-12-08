@@ -136,7 +136,7 @@ export class FichaComponent implements OnInit {
   get precoVenda(): number { return M.dishPrice(this.prato); }
   readonly idIng = (i: any) => M.pick(i, 'id');
   readonly nomeIng = (i: any) => M.str(M.pick(i, 'nome'));
-  readonly unidadeIng = (i: any) => M.str(M.pick(i, 'unidade', 'unidadeMedida'), 'UN');
+  readonly unidadeIng = (i: any) => M.str(M.pick(i, 'unidadePadrao', 'unidade', 'unidadeMedida'), 'UN');
 
   ngOnInit(): void {
     this.api.adminGet('pratos', this.pratoId).subscribe({
@@ -213,13 +213,13 @@ export class FichaComponent implements OnInit {
     if (this.form.invalid) { this.form.markAllAsTouched(); this.ui.warning('Verifique os itens da ficha.'); return; }
     const v = this.form.getRawValue();
     const body = {
-      pratoId: Number(this.pratoId),
       rendimento: v.rendimento,
       modoPreparo: v.modoPreparo?.trim() || undefined,
       itens: (v.itens ?? []).map((i: any) => ({
         ingredienteId: Number(i.ingredienteId),
         quantidade: Number(i.quantidade),
-        unidade: i.unidade
+        unidade: i.unidade,
+        fatorCorrecao: 1
       }))
     };
     this.salvando = true;

@@ -203,9 +203,6 @@ export class ComprasComponent implements OnInit {
     const v = this.form.getRawValue();
     const body = {
       fornecedorId: Number(v.fornecedorId), status: v.status,
-      dataPrevisao: v.dataPrevisao || undefined,
-      observacoes: v.observacoes?.trim() || undefined,
-      valorTotal: this.totalForm,
       itens: (v.itens ?? []).map((i: any) => ({
         ingredienteId: Number(i.ingredienteId),
         quantidade: Number(i.quantidade),

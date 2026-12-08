@@ -254,6 +254,22 @@ class FluxoIntegracaoTest {
     }
 
     @Test
+    void criarPratoComPayloadDoFrontend() throws Exception {
+        // Payload exatamente como o formulario corrigido envia (novo prato INATIVO).
+        mockMvc.perform(post("/api/admin/pratos")
+                        .header("Authorization", bearer("admin@email.com"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Prato do Formulario\",\"descricao\":\"desc\",\"precoVenda\":25.90,"
+                                + "\"categoriaId\":" + categoria.getId()
+                                + ",\"tempoPreparoMin\":20,\"status\":\"INATIVO\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nome").value("Prato do Formulario"))
+                .andExpect(jsonPath("$.precoVenda").value(25.90))
+                .andExpect(jsonPath("$.tempoPreparoMin").value(20))
+                .andExpect(jsonPath("$.status").value("INATIVO"));
+    }
+
+    @Test
     void pratoAtivoExigeFichaEFatorMinimoECusto() throws Exception {
         String adminAuth = bearer("admin@email.com");
         MvcResult criado = mockMvc.perform(post("/api/admin/pratos")

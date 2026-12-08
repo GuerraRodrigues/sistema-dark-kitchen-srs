@@ -2,9 +2,28 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { UiService } from '../core/ui.service';
 import { OrderTimelineComponent, PaginationComponent, StatusBadgeComponent } from '../core/shared.component';
 import * as M from '../core/models';
+
+/** Proxima transicao valida de cada status (espelho do backend). */
+const PROXIMO_STATUS: Record<string, string> = {
+  RECEBIDO: 'CONFIRMADO', CONFIRMADO: 'EM_PREPARO', EM_PREPARO: 'PRONTO',
+  PRONTO: 'SAIU_ENTREGA', SAIU_ENTREGA: 'FINALIZADO'
+};
+/**
+ * Transicoes que a UI pode oferecer: admin/gerente avancam um passo;
+ * cozinheiro so CONFIRMADO->EM_PREPARO->PRONTO (regra do SRS no backend).
+ */
+export function transicoesPermitidas(perfil: string, statusAtual: string): string[] {
+  const proximo = PROXIMO_STATUS[statusAtual];
+  if (!proximo) return [];
+  if (perfil === 'COZINHEIRO') {
+    return (statusAtual === 'CONFIRMADO' || statusAtual === 'EM_PREPARO') ? [proximo] : [];
+  }
+  return (perfil === 'ADMIN' || perfil === 'GERENTE') ? [proximo] : [];
+}
 
 /** Pedidos (admin/gerente/cozinheiro): filtros, paginacao, detalhe,
  *  mudanca de status e cancelamento com motivo. */
@@ -97,11 +116,12 @@ import * as M from '../core/models';
           <div class="d-flex justify-content-between fw-bold mt-2">
             <span>Total</span><span>{{ total(detalhe) | currency:'BRL' }}</span></div>
           <hr>
-          <div class="row g-2 align-items-end">
+          <div class="alert alert-info mb-2" *ngIf="orientacaoStatus">{{ orientacaoStatus }}</div>
+          <div class="row g-2 align-items-end" *ngIf="transicoes.length">
             <div class="col-12 col-sm-7">
               <label class="form-label" for="novo-status">Alterar status</label>
               <select id="novo-status" class="form-select" [(ngModel)]="novoStatus">
-                <option *ngFor="let s of statusList" [value]="s">{{ label(s) }}</option>
+                <option *ngFor="let s of transicoes" [value]="s">{{ label(s) }}</option>
               </select>
             </div>
             <div class="col-12 col-sm-5">
@@ -109,7 +129,7 @@ import * as M from '../core/models';
                 Salvar status</button>
             </div>
           </div>
-          <div class="row g-2 align-items-end mt-2">
+          <div class="row g-2 align-items-end mt-2" *ngIf="podeCancelar">
             <div class="col-12 col-sm-7">
               <label class="form-label" for="motivo-cancel">Motivo do cancelamento</label>
               <input id="motivo-cancel" class="form-control" [(ngModel)]="motivoCancelamento">
@@ -127,7 +147,7 @@ export class AdminOrdersComponent implements OnInit {
   pedidos: any[] = []; detalhe: any = null;
   page = 0; totalPages = 1; totalElements = 0; erro = ''; salvando = false;
   status = ''; canal = ''; dataInicio = ''; dataFim = ''; busca = '';
-  novoStatus = 'RECEBIDO'; motivoCancelamento = '';
+  novoStatus = ''; motivoCancelamento = '';
   readonly statusList = M.STATUS_PEDIDO;
   readonly label = M.statusLabel; readonly id = M.orderId; readonly total = M.orderTotal;
   readonly data = M.orderDate; readonly statusDe = M.orderStatus; readonly itens = M.orderItems;
@@ -138,7 +158,7 @@ export class AdminOrdersComponent implements OnInit {
   readonly obs = (p: any) => M.str(M.pick(p, 'observacoes', 'observacao'));
   readonly obsItem = (i: any) => M.pick(i, 'observacoes', 'observacao');
 
-  constructor(private api: ApiService, private ui: UiService) {}
+  constructor(private api: ApiService, private ui: UiService, private auth: AuthService) {}
   ngOnInit(): void { this.carregar(); }
 
   carregar(): void {
@@ -153,15 +173,40 @@ export class AdminOrdersComponent implements OnInit {
       error: e => this.erro = M.errorMessage(e, 'Nao foi possivel carregar os pedidos.')
     });
   }
+  get perfil(): string { return this.auth.perfil; }
+  get transicoes(): string[] {
+    return this.detalhe ? transicoesPermitidas(this.perfil, M.orderStatus(this.detalhe)) : [];
+  }
+  get podeCancelar(): boolean {
+    if (!this.detalhe || (this.perfil !== 'ADMIN' && this.perfil !== 'GERENTE')) return false;
+    return !['SAIU_ENTREGA', 'FINALIZADO', 'CANCELADO'].includes(M.orderStatus(this.detalhe));
+  }
+  get orientacaoStatus(): string {
+    if (!this.detalhe || this.transicoes.length) return '';
+    const atual = M.orderStatus(this.detalhe);
+    if (atual === 'FINALIZADO' || atual === 'CANCELADO') {
+      return 'Pedido ' + this.label(atual).toLowerCase() + ': sem novas transicoes.';
+    }
+    if (this.perfil === 'COZINHEIRO' && atual === 'RECEBIDO') {
+      return 'Pedido aguardando confirmacao da gerencia. Apos confirmado, ele aparece para preparo.';
+    }
+    if (this.perfil === 'COZINHEIRO') {
+      return 'Proxima etapa e da gerencia/entrega; a cozinha atua em pedidos confirmados e em preparo.';
+    }
+    return '';
+  }
+  private sincronizarNovoStatus(): void {
+    this.novoStatus = this.transicoes[0] ?? '';
+  }
   abrirDetalhe(p: any): void {
-    this.detalhe = p; this.novoStatus = M.orderStatus(p); this.motivoCancelamento = '';
+    this.detalhe = p; this.motivoCancelamento = ''; this.sincronizarNovoStatus();
     this.api.adminPedido(M.orderId(p)).subscribe({
-      next: d => { this.detalhe = d; this.novoStatus = M.orderStatus(d); },
+      next: d => { this.detalhe = d; this.sincronizarNovoStatus(); },
       error: () => { /* mantem os dados da listagem */ }
     });
   }
   salvarStatus(): void {
-    if (!this.detalhe) return;
+    if (!this.detalhe || !this.transicoes.includes(this.novoStatus)) return;
     this.salvando = true;
     this.api.adminPedidoStatus(M.orderId(this.detalhe), this.novoStatus).subscribe({
       next: () => { this.salvando = false; this.ui.success('Status atualizado.'); this.detalhe = null; this.carregar(); },

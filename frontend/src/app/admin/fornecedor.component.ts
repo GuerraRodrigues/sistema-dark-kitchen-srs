@@ -151,7 +151,7 @@ export class FornecedorComponent implements OnInit {
   readonly nomeProduto = (p: any) =>
     M.str(M.pick(p, 'nome', 'ingredienteNome', 'ingrediente.nome', 'produtoNome'), '-');
   readonly precoProduto = (p: any) => M.num(M.pick(p, 'preco', 'precoUnitario', 'valor', 'custoUnitario'));
-  readonly unidadeProduto = (p: any) => M.str(M.pick(p, 'unidade', 'unidadeMedida'), '-');
+  readonly unidadeProduto = (p: any) => M.str(M.pick(p, 'unidadeVenda', 'unidade', 'unidadeMedida'), '-');
   readonly nomeFornecedorCotacao = (c: any) =>
     M.str(M.pick(c, 'fornecedorNome', 'fornecedor.nome', 'nomeFornecedor', 'nome'), '-');
 
@@ -204,9 +204,8 @@ export class FornecedorComponent implements OnInit {
   salvarProduto(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
-    const body: any = { preco: Number(v.preco), precoUnitario: Number(v.preco), unidade: v.unidade };
+    const body: any = { preco: Number(v.preco), unidadeVenda: v.unidade };
     if (v.ingredienteId) body.ingredienteId = Number(v.ingredienteId);
-    if (v.nome?.trim()) body.nome = v.nome.trim();
     this.salvando = true;
     const req$ = this.editando
       ? this.api.fornecedorProdutoUpdate(this.fornecedorId, M.pick(this.editando, 'id'), body)

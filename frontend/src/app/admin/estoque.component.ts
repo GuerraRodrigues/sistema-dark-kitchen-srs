@@ -97,13 +97,17 @@ import * as M from '../core/models';
               <label class="form-label" for="mov-motivo-perda">Motivo da perda</label>
               <select id="mov-motivo-perda" class="form-select" formControlName="motivo">
                 <option value="">Selecione...</option>
-                <option *ngFor="let m of motivosPerda" [value]="m">{{ m }}</option>
+                <option *ngFor="let m of motivosPerda" [value]="m.valor">{{ m.rotulo }}</option>
               </select>
             </div>
-            <div class="mb-3" *ngIf="form.value.tipo !== 'PERDA'">
-              <label class="form-label" for="mov-motivo">Motivo / observacao</label>
-              <input id="mov-motivo" class="form-control" formControlName="motivo"
-                     placeholder="Ex.: compra, producao, inventario">
+            <div class="mb-3" *ngIf="form.value.tipo === 'SAIDA'">
+              <label class="form-label" for="mov-motivo">Motivo</label>
+              <select id="mov-motivo" class="form-select" formControlName="motivo">
+                <option value="">Selecione...</option>
+                <option value="USO_INTERNO">Uso interno / producao</option>
+                <option value="DESPERDICIO">Desperdicio</option>
+                <option value="AJUSTE">Ajuste de inventario</option>
+              </select>
             </div>
             <button class="btn btn-accent w-100" [disabled]="salvando">
               {{ salvando ? 'Lancando...' : 'Lancar movimentacao' }}</button>
@@ -115,8 +119,12 @@ import * as M from '../core/models';
 export class EstoqueComponent implements OnInit {
   saldos: any[] = []; alertas: any[] = []; movimentacoes: any[] = []; ingredientes: any[] = [];
   page = 0; totalPages = 1; erro = ''; salvando = false;
-  readonly motivosPerda = ['Vencimento', 'Estragado', 'Quebra/derramamento',
-    'Erro de preparo', 'Contaminacao', 'Outro'];
+  readonly motivosPerda = [
+    { valor: 'VENCIMENTO', rotulo: 'Vencimento' },
+    { valor: 'DESPERDICIO', rotulo: 'Estragado / erro de preparo' },
+    { valor: 'QUEBRA', rotulo: 'Quebra/derramamento' },
+    { valor: 'USO_INTERNO', rotulo: 'Uso interno' }
+  ];
   form = this.fb.group({
     tipo: ['ENTRADA', Validators.required],
     ingredienteId: [null as number | null, Validators.required],
@@ -126,7 +134,7 @@ export class EstoqueComponent implements OnInit {
   readonly nome = (x: any) => M.str(M.pick(x, 'ingredienteNome', 'nome', 'ingrediente.nome'), '-');
   readonly saldo = (x: any) => M.num(M.pick(x, 'saldoAtual', 'quantidadeAtual', 'saldo', 'quantidade'));
   readonly minimo = (x: any) => M.num(M.pick(x, 'estoqueMinimo', 'quantidadeMinima', 'minimo'));
-  readonly unidade = (x: any) => M.str(M.pick(x, 'unidade', 'unidadeMedida'), '');
+  readonly unidade = (x: any) => M.str(M.pick(x, 'unidadePadrao', 'unidade', 'unidadeMedida'), '');
   readonly idIng = (x: any) => M.pick(x, 'id');
   readonly dataMov = (m: any) => M.pick(m, 'criadoEm', 'data', 'dataMovimentacao', 'createdAt');
   readonly tipoMov = (m: any) => M.str(M.pick(m, 'tipo', 'tipoMovimentacao'), '-').toUpperCase();
@@ -170,11 +178,17 @@ export class EstoqueComponent implements OnInit {
   movimentar(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const v = this.form.getRawValue();
-    if (v.tipo === 'PERDA' && !v.motivo) { this.ui.warning('Informe o motivo da perda.'); return; }
+    if ((v.tipo === 'PERDA' || v.tipo === 'SAIDA') && !v.motivo) {
+      this.ui.warning('Informe o motivo.'); return;
+    }
+    // Backend: tipo ENTRADA/SAIDA e motivo enum (perda = SAIDA com motivo).
+    const tipo = v.tipo === 'PERDA' ? 'SAIDA' : v.tipo === 'AJUSTE' ? 'ENTRADA' : v.tipo;
+    const motivo = v.tipo === 'ENTRADA' ? 'COMPRA'
+      : v.tipo === 'AJUSTE' ? 'AJUSTE' : v.motivo;
     this.salvando = true;
     this.api.estoqueMovimentar({
-      tipo: v.tipo, ingredienteId: Number(v.ingredienteId),
-      quantidade: Number(v.quantidade), motivo: v.motivo?.trim() || undefined
+      tipo, ingredienteId: Number(v.ingredienteId),
+      quantidade: Number(v.quantidade), motivo
     }).subscribe({
       next: () => {
         this.salvando = false; this.ui.success('Movimentacao lancada.');
