@@ -28,7 +28,7 @@ import * as M from '../core/models';
           <select id="f-canal" class="form-select" [(ngModel)]="canal" name="canal">
             <option value="">Todos</option>
             <option value="SITE">Site</option><option value="WHATSAPP">WhatsApp</option>
-            <option value="IFOOD">iFood</option><option value="BALCAO">Balcao</option>
+            <option value="MARKETPLACE">Marketplace</option><option value="TELEFONE">Telefone</option>
           </select>
         </div>
         <div class="col-6 col-md-2">

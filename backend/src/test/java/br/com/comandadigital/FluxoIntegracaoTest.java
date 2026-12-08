@@ -385,4 +385,32 @@ class FluxoIntegracaoTest {
         mockMvc.perform(get("/api/admin/pedidos"))
                 .andExpect(status().isUnauthorized());
     }
+
+    /**
+     * Regressão: listagem admin de pedidos retornava 500 no PostgreSQL
+     * (parâmetros anuláveis da JPQL sem tipo no bind). Sem filtros e com
+     * filtros deve responder 200.
+     */
+    @Test
+    void listarPedidosAdminSemEComFiltros() throws Exception {
+        long pedidoId = criarPedidoCliente(1);
+        String adminAuth = bearer("admin@email.com");
+
+        mockMvc.perform(get("/api/admin/pedidos").header("Authorization", adminAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value((int) pedidoId));
+        mockMvc.perform(get("/api/admin/pedidos").header("Authorization", adminAuth)
+                        .param("status", "RECEBIDO").param("canal", "SITE")
+                        .param("dataInicio", "2000-01-01").param("dataFim", "2100-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
+        mockMvc.perform(get("/api/admin/pedidos").header("Authorization", adminAuth)
+                        .param("status", "FINALIZADO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(0)));
+        mockMvc.perform(get("/api/admin/pedidos").header("Authorization", bearer("cozinheiro@email.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
+    }
 }

@@ -130,9 +130,22 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public Page<PedidoResponse> listarAdmin(LocalDate dataInicio, LocalDate dataFim,
                                             StatusPedido status, CanalPedido canal, Pageable pageable) {
-        LocalDateTime inicio = dataInicio == null ? null : dataInicio.atStartOfDay();
-        LocalDateTime fim = dataFim == null ? null : dataFim.plusDays(1).atStartOfDay();
-        return pedidoRepository.buscarAdmin(status, canal, inicio, fim, pageable).map(this::paraResponse);
+        // Specification dinâmica: só entram predicados dos filtros informados.
+        // A JPQL anterior com parâmetros anuláveis ("(:status is null or ...)")
+        // quebrava no PostgreSQL com bind sem tipo (42P18) e retornava 500.
+        org.springframework.data.jpa.domain.Specification<Pedido> spec = (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicados = new ArrayList<>();
+            if (status != null) predicados.add(cb.equal(root.get("status"), status));
+            if (canal != null) predicados.add(cb.equal(root.get("canal"), canal));
+            if (dataInicio != null) {
+                predicados.add(cb.greaterThanOrEqualTo(root.get("createdAt"), dataInicio.atStartOfDay()));
+            }
+            if (dataFim != null) {
+                predicados.add(cb.lessThan(root.get("createdAt"), dataFim.plusDays(1).atStartOfDay()));
+            }
+            return cb.and(predicados.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+        return pedidoRepository.findAll(spec, pageable).map(this::paraResponse);
     }
 
     @Transactional(readOnly = true)

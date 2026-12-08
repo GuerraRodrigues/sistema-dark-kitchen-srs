@@ -18,6 +18,8 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(NegocioException.class)
     public ResponseEntity<ErroResponse> negocio(NegocioException ex) {
         return responder(ex.getStatus(), ex.getMessage(), ex.getDetalhes());
@@ -59,6 +61,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErroResponse> inesperado(Exception ex) {
+        log.error("Erro interno do servidor", ex);
         return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor", List.of());
     }
 

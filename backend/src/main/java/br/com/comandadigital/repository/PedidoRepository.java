@@ -4,14 +4,16 @@ import br.com.comandadigital.model.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+public interface PedidoRepository extends JpaRepository<Pedido, Long>, JpaSpecificationExecutor<Pedido> {
     Page<Pedido> findByClienteIdOrderByCreatedAtDesc(Long clienteId, Pageable pageable);
-    @Query("select p from Pedido p where (:status is null or p.status = :status) and (:canal is null or p.canal = :canal) and (:dataInicio is null or p.createdAt >= :dataInicio) and (:dataFim is null or p.createdAt < :dataFim)")
-    Page<Pedido> buscarAdmin(@Param("status") StatusPedido status, @Param("canal") CanalPedido canal,
-                             @Param("dataInicio") java.time.LocalDateTime dataInicio, @Param("dataFim") java.time.LocalDateTime dataFim, Pageable pageable);
+    // Listagem admin usa Specification dinâmica (PedidoService.listarAdmin):
+    // a JPQL com "(:param is null or ...)" gerava bind sem tipo no
+    // PostgreSQL (42P18: could not determine data type of parameter) e a
+    // rota retornava 500 mesmo com todos os filtros preenchidos.
     @Query("select coalesce(sum(p.valorTotal),0), count(p) from Pedido p where p.status <> br.com.comandadigital.model.StatusPedido.CANCELADO and p.createdAt >= :inicio and p.createdAt < :fim")
     java.util.List<Object[]> faturamentoPeriodo(@Param("inicio") java.time.LocalDateTime inicio, @Param("fim") java.time.LocalDateTime fim);
     @Query("select p.status, count(p) from Pedido p where p.createdAt >= :inicio and p.createdAt < :fim group by p.status")
