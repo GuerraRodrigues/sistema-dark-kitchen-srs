@@ -38,15 +38,20 @@ npm ci
 npm start
 ```
 
-## Preparação para deploy
+## Deploy público (Render)
 
-Esta etapa não publicou o sistema. Para publicar:
+O `render.yaml` na raiz define frontend estático, backend Docker e
+PostgreSQL gerenciado. Passo a passo em
+[docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md).
 
-1. Provisione PostgreSQL gerenciado e configure `SPRING_DATASOURCE_URL`, usuário e senha no backend.
-2. Configure `JWT_SECRET` forte e `FRONTEND_URL` com o domínio público do Angular.
-3. Publique o backend usando `backend/Dockerfile` e confirme `/swagger-ui.html`.
-4. Gere o frontend com `API_URL` apontando para o backend público e publique `frontend/Dockerfile` ou o build estático.
-5. Atualize este README com as URLs públicas reais após o deploy.
+URLs previstas após a publicação:
+
+- Frontend: https://sistema-dark-kitchen-srs.onrender.com
+- Backend: https://sistema-dark-kitchen-api.onrender.com
+- Swagger: https://sistema-dark-kitchen-api.onrender.com/swagger-ui.html
+
+Atualize estas URLs com os endereços reais gerados pelo Render após o
+primeiro deploy.
 
 ## Documentação
 

@@ -1,0 +1,55 @@
+# Blueprint do Render: frontend estatico + backend Docker + PostgreSQL.
+# Planos free servem para demonstracao academica: o backend dorme apos
+# inatividade e o banco free expira; para uso continuo, troque os planos.
+databases:
+  - name: sistema-dark-kitchen-db
+    plan: free
+    region: virginia
+    databaseName: comanda_digital
+    user: comanda
+    postgresMajorVersion: 16
+
+services:
+  - type: web
+    name: sistema-dark-kitchen-api
+    runtime: docker
+    region: virginia
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: sistema-dark-kitchen-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: sistema-dark-kitchen-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: sistema-dark-kitchen-db
+          property: database
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: sistema-dark-kitchen-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: sistema-dark-kitchen-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://sistema-dark-kitchen-srs.onrender.com
+
+  - type: web
+    name: sistema-dark-kitchen-srs
+    runtime: static
+    buildCommand: "cd frontend && sed -i \"s|apiUrl: '[^']*'|apiUrl: 'https://sistema-dark-kitchen-api.onrender.com'|\" src/environments/environment.prod.ts && npm ci && npm run build"
+    staticPublishPath: ./frontend/dist/dark-kitchen-frontend/browser
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
